@@ -1,132 +1,87 @@
 // *** Variables and DOM elements ***
+const DEFAULT_CANVAS_SIZE = 16;
+const CANVAS_MIN_SIZE = 1;
+const CANVAS_MAX_SIZE = 100;
+const DEFAULT_COLOR = "#000000";
+const MOUSE_BUTTON_LEFT = 0;
+const MOUSE_BUTTON_RIGHT = 2;
 
-let currentColor = "#000000";
+let currentCanvasSize = DEFAULT_CANVAS_SIZE;
+let showGridLines = false;
+let currentColor = DEFAULT_COLOR;
 let colorPickerOn = false;
-let pointer0Held = false;
-let pointer2Held = false;
-let currentSize = 16;
-
-window.addEventListener("mousedown", (event) => { // window was chosen so that click+hold can begin outside of canvas, and stay active even when leaving canvas area
-  switch (event.button) {
-    case 0: // mouse left
-      pointer0Held = true;
-      break;
-    case 2: // mouse right
-      pointer2Held = true;
-      break;
-  }
-  colorPickerOn = false;
-});
-window.addEventListener("mouseup", () => {
-  pointer0Held = false;
-  pointer2Held = false;
-});
+let leftClickPressed = false;
+let rightClickPressed = false;
 
 const container = document.querySelector("#container");
-
 const resetButton = document.querySelector("#resetButton");
-resetButton.addEventListener("click", () => {
-  createNewCanvas(currentSize);
-});
-
-const canvasButton = document.querySelector("#canvasButton");
-canvasButton.addEventListener("click", () => {
-  createNewCanvas(getUserInput());
-});
-
+const createCanvasButton = document.querySelector("#canvasButton");
 const gridButton = document.querySelector("#gridButton");
-gridButton.addEventListener("click", toggleGrid);
-
 const sizeInfo = document.querySelector(".currentSize");
-sizeInfo.textContent = `${currentSize} x ${currentSize}`;
-
 const colorPicker = document.querySelector("#colorPicker");
-colorPicker.addEventListener("click", () => {
-  colorPickerOn = true;
-});
-colorPicker.addEventListener("change", (event) => {
-  currentColor = event.target.value;
-  randomizer.checked = false;
-});
-
 const randomizer = document.querySelector("#randomizer");
 
-
 // *** Functions ***
-
-function getUserInput() {
-  let n = Number(prompt("Determine canvas side length (min = 1, max = 100).\n\nNote:\nIf you fail to hit the given range or press Cancel, canvas size will default to 16x16."));
-  return n;
+function preventDefault(event) {
+  event.preventDefault();
 }
 
-function createNewCanvas(n) {
+function getCanvasSize() {
+  const input = prompt(
+    `Determine canvas side length (min = ${CANVAS_MIN_SIZE}, max = ${CANVAS_MAX_SIZE}).
+
+Note:
+If you fail to hit the given range, canvas size will default to ${DEFAULT_CANVAS_SIZE}x${DEFAULT_CANVAS_SIZE}.`,
+  );
+
+  if (input === null) {
+    return null;
+  }
+
+  const size = Number(input);
+  if (size < CANVAS_MIN_SIZE || size > CANVAS_MAX_SIZE || isNaN(size)) {
+    return DEFAULT_CANVAS_SIZE;
+  }
+
+  return size;
+}
+
+function updateSizeInfo(size) {
+  sizeInfo.textContent = `${size} x ${size}`;
+}
+
+function createNewCanvas(size) {
   container.innerHTML = ""; // remove previous squares
 
-  if (n < 1 || n > 100 || isNaN(n)) { // Number() returns NaN if input includes letters (except "(-)Infinity")
-    createNewCanvas(16);
-    currentSize = 16;
-  } else {
-      currentSize = n;
-      for (let i = 0; i < n; i++) {
-      const row = document.createElement("div");
-      row.classList.add("row");
-      container.appendChild(row);
+  for (let i = 0; i < size; i++) {
+    const row = document.createElement("div");
+    row.classList.add("row");
+    container.appendChild(row);
 
-      for (let j = 0; j < n; j++) {
-        const square = document.createElement("div");
-        square.classList.add("square");
-        square.addEventListener("mousedown", (event) => {colorClick(event, square)}); // to (de)color the clicked square itself
-        square.addEventListener("mouseover", () => {colorHold(square)});
-        square.addEventListener("contextmenu", (event) => {event.preventDefault()});
-        row.appendChild(square);
-      }
-    }
-  }
-  gridButton.textContent = "Show grid";
-  sizeInfo.textContent = `${currentSize} x ${currentSize}`;
-}
-
-function colorClick(event, elem) {
-  if (colorPickerOn) {
-    // do nothing, so that the picker interface closes without the click being registered should it happen on the canvas
-  } else {
-    switch (event.button) {
-      case 0:
-        if (randomizer.checked) {
-          elem.setAttribute("style", `background-color: ${getRandomRGB()}`);
-          break;          
-        } else {
-            elem.setAttribute("style", `background-color: ${currentColor}`);
-            break;          
-        }
-      case 2:
-        elem.setAttribute("style", "background-color: white");
-        break;
+    for (let j = 0; j < size; j++) {
+      const square = document.createElement("div");
+      square.classList.add("square");
+      square.addEventListener("contextmenu", preventDefault);
+      row.appendChild(square);
     }
   }
 }
 
-function colorHold(elem) {
-  if (pointer0Held) {
-    if (randomizer.checked) {
-      elem.setAttribute("style", `background-color: ${getRandomRGB()}`);
-    } else {
-      elem.setAttribute("style", `background-color: ${currentColor}`);
-    }
-  } else if (pointer2Held) {
-    elem.setAttribute("style", "background-color: white");
-  }
-}
-
-function toggleGrid() {
+function updateGridLines(showGrid) {
   const squares = document.querySelectorAll(".square");
-  squares.forEach((square) => {
-    square.classList.toggle("grid");
-  });
 
-  gridButton.textContent === "Show grid" ? 
-  gridButton.textContent = "Hide grid" :
+  if (showGrid) {
+    gridButton.textContent = "Hide grid";
+    squares.forEach((square) => {
+      square.classList.add("grid");
+    });
+    return;
+  }
+
   gridButton.textContent = "Show grid";
+  squares.forEach((square) => {
+    square.classList.remove("grid");
+  });
 }
 
 function getRandomRGB() {
@@ -136,4 +91,110 @@ function getRandomRGB() {
   return `rgb(${r}, ${g}, ${b})`;
 }
 
-createNewCanvas(16);
+function handleMouseEvents(event) {
+  if (!(event instanceof MouseEvent)) {
+    return;
+  }
+
+  if (event.type === "mouseup") {
+    leftClickPressed = false;
+    rightClickPressed = false;
+    return;
+  }
+
+  if (event.type === "mousedown") {
+    switch (event.button) {
+      case MOUSE_BUTTON_LEFT: {
+        leftClickPressed = true;
+        break;
+      }
+      case MOUSE_BUTTON_RIGHT: {
+        rightClickPressed = true;
+        break;
+      }
+    }
+  }
+
+  if (colorPickerOn) {
+    return;
+  }
+
+  const element = event.target;
+  if (!(element instanceof HTMLElement)) {
+    return;
+  }
+
+  if (!element.classList.contains("square")) {
+    return;
+  }
+
+  if (rightClickPressed) {
+    element.setAttribute("style", "background-color: white");
+    return;
+  }
+
+  if (!leftClickPressed) {
+    return;
+  }
+
+  if (randomizer.checked) {
+    element.setAttribute("style", `background-color: ${getRandomRGB()}`);
+    return;
+  }
+
+  element.setAttribute("style", `background-color: ${currentColor}`);
+}
+
+// *** Handle events ***
+
+window.addEventListener("mousedown", handleMouseEvents);
+window.addEventListener("mouseover", handleMouseEvents);
+window.addEventListener("mouseup", handleMouseEvents);
+
+// disable accidental drag/drop events when pressing down on mouse
+document.body.addEventListener("dragstart", preventDefault);
+document.body.addEventListener("drop", preventDefault);
+
+resetButton.addEventListener("click", () => {
+  createNewCanvas(currentCanvasSize);
+  updateGridLines(showGridLines);
+});
+
+createCanvasButton.addEventListener("click", () => {
+  const size = getCanvasSize();
+  if (size === null) {
+    return;
+  }
+
+  currentCanvasSize = size;
+  updateSizeInfo(currentCanvasSize);
+
+  createNewCanvas(currentCanvasSize);
+  updateGridLines(showGridLines);
+});
+
+gridButton.addEventListener("click", () => {
+  showGridLines = !showGridLines;
+  updateGridLines(showGridLines);
+});
+
+colorPicker.addEventListener("click", () => {
+  colorPickerOn = true;
+});
+
+colorPicker.addEventListener("change", (event) => {
+  currentColor = event.target.value;
+  randomizer.checked = false;
+  colorPickerOn = false;
+});
+
+// *** Initialize ***
+
+updateSizeInfo(currentCanvasSize);
+createNewCanvas(currentCanvasSize);
+updateGridLines(showGridLines);
+
+if (colorPicker instanceof HTMLInputElement) {
+  currentColor = colorPicker.value;
+}
+

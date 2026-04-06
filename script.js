@@ -84,6 +84,24 @@ function updateGridLines(showGrid) {
   });
 }
 
+function stopDrawing() {
+  leftClickPressed = false;
+  rightClickPressed = false;
+}
+
+function startDrawing(event) {
+  switch (event.button) {
+    case MOUSE_BUTTON_LEFT: {
+      leftClickPressed = true;
+      break;
+    }
+    case MOUSE_BUTTON_RIGHT: {
+      rightClickPressed = true;
+      break;
+    }
+  }
+}
+
 function getRandomRGB() {
   const r = Math.floor(Math.random() * 256);
   const g = Math.floor(Math.random() * 256);
@@ -91,36 +109,8 @@ function getRandomRGB() {
   return `rgb(${r}, ${g}, ${b})`;
 }
 
-function handleMouseEvents(event) {
-  if (!(event instanceof MouseEvent)) {
-    return;
-  }
-
-  if (event.type === "mouseup") {
-    leftClickPressed = false;
-    rightClickPressed = false;
-    return;
-  }
-
-  if (event.type === "mousedown") {
-    switch (event.button) {
-      case MOUSE_BUTTON_LEFT: {
-        leftClickPressed = true;
-        break;
-      }
-      case MOUSE_BUTTON_RIGHT: {
-        rightClickPressed = true;
-        break;
-      }
-    }
-  }
-
+function colorElement(element) {
   if (colorPickerOn) {
-    return;
-  }
-
-  const element = event.target;
-  if (!(element instanceof HTMLElement)) {
     return;
   }
 
@@ -133,26 +123,31 @@ function handleMouseEvents(event) {
     return;
   }
 
-  if (!leftClickPressed) {
-    return;
+  if (leftClickPressed) {
+    if (randomizer.checked) {
+      element.setAttribute("style", `background-color: ${getRandomRGB()}`);
+    } else {
+      element.setAttribute("style", `background-color: ${currentColor}`);
+    }
   }
-
-  if (randomizer.checked) {
-    element.setAttribute("style", `background-color: ${getRandomRGB()}`);
-    return;
-  }
-
-  element.setAttribute("style", `background-color: ${currentColor}`);
 }
 
 // *** Handle events ***
-window.addEventListener("mousedown", handleMouseEvents);
-window.addEventListener("mouseover", handleMouseEvents);
-window.addEventListener("mouseup", handleMouseEvents);
+window.addEventListener("mouseup", () => {
+  stopDrawing();
+});
+
+window.addEventListener("mousedown", (event) => {
+  startDrawing(event);
+  colorElement(event.target);
+});
+
+window.addEventListener("mouseover", (event) => {
+  colorElement(event.target);
+});
 
 // disable accidental drag/drop events when pressing down on mouse
 document.body.addEventListener("dragstart", preventDefault);
-document.body.addEventListener("drop", preventDefault);
 
 resetButton.addEventListener("click", () => {
   createNewCanvas(currentCanvasSize);
@@ -167,7 +162,6 @@ createCanvasButton.addEventListener("click", () => {
 
   currentCanvasSize = size;
   updateSizeInfo(currentCanvasSize);
-
   createNewCanvas(currentCanvasSize);
   updateGridLines(showGridLines);
 });
@@ -188,10 +182,7 @@ colorPicker.addEventListener("change", (event) => {
 });
 
 // *** Initialize ***
+colorPicker.value = currentColor;
 updateSizeInfo(currentCanvasSize);
 createNewCanvas(currentCanvasSize);
 updateGridLines(showGridLines);
-
-if (colorPicker instanceof HTMLInputElement) {
-  currentColor = colorPicker.value;
-}

@@ -146,7 +146,6 @@ function handleMouseEvents(event) {
 }
 
 // *** Handle events ***
-
 window.addEventListener("mousedown", handleMouseEvents);
 window.addEventListener("mouseover", handleMouseEvents);
 window.addEventListener("mouseup", handleMouseEvents);
@@ -189,7 +188,6 @@ colorPicker.addEventListener("change", (event) => {
 });
 
 // *** Initialize ***
-
 updateSizeInfo(currentCanvasSize);
 createNewCanvas(currentCanvasSize);
 updateGridLines(showGridLines);
@@ -197,4 +195,3 @@ updateGridLines(showGridLines);
 if (colorPicker instanceof HTMLInputElement) {
   currentColor = colorPicker.value;
 }
-
